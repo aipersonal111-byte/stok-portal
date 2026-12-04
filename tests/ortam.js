@@ -39,6 +39,7 @@ function ortam(st, opt = {}) {
     sessionStorage: { getItem: k => st.ss[k] || null, setItem: (k, v) => { st.ss[k] = String(v); }, removeItem: k => { delete st.ss[k]; } },
     indexedDB: fakeIDB(st.idb), BroadcastChannel: BC, URL: Object.assign(class { constructor(u, b) { this.href = u; } }, { createObjectURL: () => 'blob:x', revokeObjectURL() {} }), Blob: class { constructor(p) { this.p = p; } }, FileReader: class {}, scrollTo() {} };
   if (opt.fetch) ctx.fetch = opt.fetch;
+  if (opt.extra) Object.assign(ctx, opt.extra);
   ctx.window = ctx; ctx.globalThis = ctx; ctx.addEventListener = (t, f) => { (winL[t] = winL[t] || []).push(f); };
   if (!opt.noPicker) { ctx.showDirectoryPicker = async () => st.dir; ctx.showSaveFilePicker = async () => st.file; }
   vm.createContext(ctx); vm.runInContext(script, ctx);

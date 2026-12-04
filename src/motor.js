@@ -206,12 +206,12 @@ function kartKontrol(o, haricId) {
   if (var_) return `"${ad}" zaten ${GRUP_KISA[o.grup]} grubunda var.`;
   return '';
 }
-function kartEkle(o) {
+function kartEkle(o, sessiz) {
   if (!izin('kart')) return yasak();
   const h = kartKontrol(o); if (h) return { ok: false, msg: h };
   const k = { id: db.sayac++, ad: o.ad.trim(), kat: (o.kat || '').trim(), grup: o.grup, birim: o.birim.trim(),
     asgari: gecerli(+o.asgari) ? +o.asgari : 0, kar: (o.kar === '' || o.kar == null || !isFinite(+o.kar)) ? null : +o.kar, aktif: true };
-  db.kartlar.push(k); logYaz('KART', `Kart eklendi: ${k.ad} (${GRUP_KISA[k.grup]}, ${k.birim})`); degisti();
+  db.kartlar.push(k); if (!sessiz) { logYaz('KART', `Kart eklendi: ${k.ad} (${GRUP_KISA[k.grup]}, ${k.birim})`); degisti(); }
   return { ok: true, id: k.id };
 }
 function kartGuncelle(id, o) {

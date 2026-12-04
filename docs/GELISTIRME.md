@@ -64,6 +64,10 @@ npm test
 
 Yeni özellik ekleyince ilgili testi de ekleyin; `index.html`'i `node build.js` ile yeniden üretip commit edin (CI `--check` ile denetler). Gerçek tarayıcıda görsel kontrol ve yazdırma testi elle yapılmalıdır.
 
+## İçe aktarma (`src/aktar.js`)
+
+Excel (.xlsx; harici kütüphane yok, `DecompressionStream` ile) ve CSV okur; `sutunTani()` başlık/içerikten sütunları eşler, `aktSatirlariCoz()` satırları kart adaylarına çevirir, `aktarUygula()` kartları ve isteğe bağlı açılış stoğunu yazar (tek günlük kaydı). Yeni alan eklerken `AKT_ALANLAR` ve `AKT_SIRA`'ya ekleyin; test: `tests/test_aktar.js` (`tests/fixtures/*.xlsx`).
+
 ## Sürümleme
 
-`src/surum.js` (`SURUM`, `DEGISIKLIKLER`), `package.json` sürümü ve `CHANGELOG.md` birlikte güncellenir; `node build.js` `index.html` ve `version.json` üretir (`--check` tutarlılığı denetler).
+Yalnızca `src/surum.js` (`SURUM`, `DEGISIKLIKLER`) ve `CHANGELOG.md` elle güncellenir; `node build.js` `index.html`, `version.json` ve `package.json` sürümünü üretir/eşitler. GitHub'a `src/` değişikliği yüklenince `.github/workflows/test.yml` bunu kendisi yapıp depoya yazar.

@@ -2,7 +2,7 @@
 //   node build.js          -> index.html üretir
 //   node build.js --check  -> index.html'in güncel olup olmadığını denetler (CI için)
 const fs = require('fs'), path = require('path');
-const parcalar = ['head.html', 'surum.js', 'motor.js', 'kimlik.js', 'depo.js', 'ui.js', 'tail.html'];
+const parcalar = ['head.html', 'surum.js', 'motor.js', 'kimlik.js', 'depo.js', 'aktar.js', 'ui.js', 'tail.html'];
 const cikti = parcalar.map(p => fs.readFileSync(path.join(__dirname, 'src', p), 'utf8')).join('');
 const betik = cikti.match(/<script>([\s\S]*)<\/script>/);
 try { new Function(betik[1]); } catch (e) { console.error('JavaScript sözdizimi hatası:', e.message); process.exit(1); }
@@ -20,5 +20,8 @@ if (process.argv.includes('--check')) {
   console.log('index.html ve version.json güncel (sürüm ' + R.SURUM + ').');
 } else {
   fs.writeFileSync(hedef, cikti); fs.writeFileSync(hedefJson, surumJson);
+  // package.json sürümü src/surum.js ile otomatik eşitlenir (elle değiştirmeye gerek yok)
+  const pjYol = path.join(__dirname, 'package.json'), pjMetin = oku(pjYol), pjYeni = pjMetin.replace(/("version"\s*:\s*")[^"]*(")/, `$1${R.SURUM}$2`);
+  if (pjYeni !== pjMetin) { fs.writeFileSync(pjYol, pjYeni); console.log('package.json sürümü ' + R.SURUM + ' olarak eşitlendi'); }
   console.log('index.html üretildi (' + cikti.length + ' karakter), version.json sürüm ' + R.SURUM);
 }

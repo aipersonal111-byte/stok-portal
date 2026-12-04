@@ -1,10 +1,15 @@
 'use strict';
 // Sürüm bilgisi. Yeni sürüm yayınlarken: SURUM, DEGISIKLIKLER, package.json ve CHANGELOG.md birlikte güncellenir.
-const SURUM = '3.1.6';
+const SURUM = '3.2.0';
 const VARSAYILAN_REPO = 'aipersonal111-byte/stok-portal';   // güncelleme denetimi bu depodaki version.json'a bakar; kullanıcı bir şey girmez
 const VARSAYILAN_DAL = 'main';
 const DB_SEMA = 2;           // veri biçimi sürümü: eski dosya, daha yeni biçimdeki veriyi bozmasın diye kontrol edilir
 const DEGISIKLIKLER = [
+  { s: '3.2.0', t: '2026-11-21', n: [
+    'Excel (.xlsx) / CSV\'den içe aktarma: sütunları (ürün, kategori, grup, birim, asgari, miktar, maliyet, kâr) kendisi tanır, önizleme ve düzeltme sunar; kartları ve açılış stoğunu tek seferde ekler',
+    'Panel\'de son yedek bilgisi; boş (0 kartlı) yedeği geri yüklerken ek uyarı',
+    'Sürüm yayınlamak kolaylaştı: build.js package.json sürümünü kendisi eşitler; GitHub\'da otomatik build iş akışı eklendi',
+  ] },
   { s: '3.1.6', t: '2026-11-20', n: [
     'Yedek listelerinde her yedeğin içeriği (kart / hareket sayısı) gösterilir: boş veya eski bir anlık görüntüyü yanlışlıkla geri yüklemek zorlaşır',
     'Sekme gizlenirken/kapanırken (son anlıktan 10 dakika geçmişse) anlık yedek de alınır; böylece anlık dosyalar oturumun başındaki eski hâli değil sonuna yakın hâli tutar',

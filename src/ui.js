@@ -49,6 +49,13 @@ function bosPanel() {
 <p class="mut">Verileriniz bu bilgisayarın tarayıcısında saklanır ve <b>Ayarlar → Yedekleme</b>'den seçeceğiniz klasöre her değişiklikte otomatik yedeklenir. Önce yedek klasörünü seçmenizi öneririm.</p>
 <div class="satir"><button class="btn pri" data-act="git" data-p="kartlar">Kart oluşturmaya başla</button><button class="btn" data-act="ayar-git">Yedek klasörü seç</button><button class="btn gh" data-act="ornek">Örnek veriyle dene</button><button class="btn gh" data-act="yedek-ac">Yedekten aç…</button></div></div>`;
 }
+function panelYedekSatiri() {
+  if (!izin('ayar')) return '';
+  const d = Kayit.yedekDurumu(), el = Kayit.sonIndirme ? ` · son elle indirilen yedek: ${saatMetni(Kayit.sonIndirme)}` : '';
+  const t = d.kod === 'tamam' ? `💾 Yedek ${Klasor.tur === 'dosya' ? '📄 dosyası' : '📁 klasörü'} “${esc(Klasor.ad)}” — son yazım: <b>${saatMetni(Klasor.sonYazma)}</b>${el}`
+    : `⚠️ Yedek konumu hazır değil — veriler yalnızca bu tarayıcıda${el}. <a href="#ayar" data-act="ayar-git">Ayarlar → Yedekleme</a>`;
+  return `<p class="${d.kod === 'tamam' ? 'mut' : ''} kucuk" style="margin:-6px 0 10px">${t}</p>`;
+}
 SAYFA.panel = () => {
   if (!db.kartlar.length) return bosPanel();
   const sd = stokDegerleri(), bu = bugun(), m = maliOzet(gunEkle(bu, -29), bu);
@@ -61,7 +68,7 @@ SAYFA.panel = () => {
     ['Toplam ciro', tl(m.ciro), 'b'], ['Brüt kâr', tl(m.kar), 'b'], ['Kâr oranı', yuzde(m.marj), ''],
     ['Zayiat / ikram maliyeti', '− ' + tl(m.zay), ''], ['Sayım farkı (net)', (m.sayFaz - m.sayEks >= 0 ? '+ ' : '− ') + tl(Math.abs(m.sayFaz - m.sayEks)), ''],
     ['Kayıplar sonrası takribi kâr', tl(m.net), 'b']];
-  return baslik('🏠', esc(db.firma), 'Bugünün durumu ve takribi mali özet.') +
+  return baslik('🏠', esc(db.firma), 'Bugünün durumu ve takribi mali özet.') + panelYedekSatiri() +
     `<div class="grid g4">${kpi('Stok değeri', tl(top), `Ticari ${tl(sd.TICARI.deger)} · Ham ${tl(sd.HAM.deger)} · Mamül ${tl(sd.MAMUL.deger)}`, ' <small>(maliyet)</small>')}
 ${kpi('Potansiyel satış değeri', tl(pot), `Mamül + ticari stok, %${nf0.format(+db.ayar.kar || 0)} genel kâr oranıyla`, ' ' + takribiEt)}
 ${kpi('Son 30 gün ciro', tl(m.ciro), `girilen ${tl(m.ciroG)} · takribi ${tl(m.ciroT)}`)}
@@ -436,6 +443,7 @@ SAYFA.kartlar = () => {
   return baslik('🗂️', 'Stok kartları', 'Her kalem bir karttır: Ürün + Kategori + Grup. Adı, grubu, birimi istediğiniz zaman değiştirebilirsiniz; geçmiş hareketler kartı takip eder.') +
     `<datalist id="kat-l">${katlar.map(k => `<option value="${esc(k)}">`).join('')}</datalist><datalist id="birim-l">${BIRIMLER.map(b => `<option value="${b}">`).join('')}</datalist>
 <div class="card"><h3>➕ Yeni kart</h3>${kartForm({}, 'nk-')}<div class="satir"><button class="btn pri" data-act="kart-ekle">Kart ekle</button></div>
+<div class="satir"><button class="btn" data-act="aktar-sec">📥 Excel / CSV'den içe aktar</button><span class="mut kucuk">Sütunları kendisi tanır; ürün listesi ve açılış stoğunu tek seferde alır.</span></div>
 <details><summary>Toplu ekle (her satıra bir kart)</summary><p class="mut kucuk">Biçim: <code>Ad; Kategori; Grup; Birim; Asgari</code> — Grup: Ham, Mamül veya Ticari. Kategori ve sonrası isteğe bağlı.</p>
 <textarea id="toplu" rows="5" placeholder="Dana 5'li set; Kırmızı et; Ham; KG; 50&#10;Et döner; Döner; Mamül; KG&#10;Ayran; İçecek; Ticari; Adet; 100"></textarea><div class="satir"><button class="btn" data-act="kart-toplu">Toplu ekle</button></div></details></div>
 <div class="card"><div class="satir"><label class="ara">Ara<input id="ara-kt" data-filtre="kt" placeholder="Kart ara…" autocomplete="off"></label>${gSeg('kt')}</div>
@@ -743,6 +751,13 @@ const ACT = {
     const o = { ad: val('nk-ad'), kat: val('nk-kat'), grup: val('nk-grup'), birim: val('nk-birim'), asgari: sayiOku(val('nk-asgari')), kar: val('nk-kar') === '' ? '' : sayiOku(val('nk-kar')) };
     if (sonuc(kartEkle(o), 'Kart eklendi.')) render();
   },
+  'aktar-sec': () => { if (!izin('kart')) return bildir('Bu işlem için yetkiniz yok.', 'er'); $('aktar-dosya').click(); },
+  'aktar-uygula': () => {
+    const a = ui.aktar; if (!a) return; aktarFormOku();
+    const r = aktarUygula(aktarSatirlar(), { acilis: ui.aktar.acilis, tarih: ui.aktar.tarih || bugun(), dosya: a.ad });
+    if (!r.ok) return bildir(r.msg, 'er');
+    ui.aktar = null; $('dlg').close(); bildir(r.msg, 'ok'); render();
+  },
   'kart-toplu': () => {
     const gm = { ham: 'HAM', mamül: 'MAMUL', mamul: 'MAMUL', ticari: 'TICARI' };
     let ok = 0; const hata = [];
@@ -786,7 +801,8 @@ const ACT = {
 function yedekOnay(metin, kaynak) {
   if (!izin('ayar')) return bildir('Bu işlem için yetkiniz yok.', 'er');
   const c = yedekCoz(metin); if (c.hata) return bildir(c.hata, 'er');
-  onayla('Yedekten geri yükle', `<b>${esc(kaynak)}</b><br>${c.kart} kart · ${c.hr} hareket · son değişiklik ${c.gun ? new Date(c.gun).toLocaleString('tr-TR') : '—'} · sürüm ${esc(c.surum)}<br><br>Mevcut verilerin yerine geçecek (kullanıcı tanımları ve günlük de yedektekiyle değişir). İşlemden önce mevcut durumun anlık görüntüsü alınır.`, '', 'Geri yükle',
+  const bos_ = c.kart === 0 && c.hr === 0;
+  onayla('Yedekten geri yükle', `<b>${esc(kaynak)}</b><br>${c.kart} kart · ${c.hr} hareket · son değişiklik ${c.gun ? new Date(c.gun).toLocaleString('tr-TR') : '—'} · sürüm ${esc(c.surum)}<br>${bos_ ? '<div class="ban er"><span>⚠️ <b>Bu yedek boş</b> (0 kart, 0 hareket). Geri yüklerseniz mevcut kartlarınız ve hareketleriniz bu boş yedekle değişir. Doğru dosyayı seçtiğinizden emin olun; Vazgeç demeniz önerilir.</span></div>' : ''}<br>Mevcut verilerin yerine geçecek (kullanıcı tanımları ve günlük de yedektekiyle değişir). İşlemden önce mevcut durumun anlık görüntüsü alınır.`, '', bos_ ? 'Yine de geri yükle' : 'Geri yükle',
     async () => { await yedekUygula(c.o, kaynak); bildir('Yedek geri yüklendi.'); render(); });
 }
 
@@ -1022,6 +1038,8 @@ function olaylariBagla() {
     const t = e.target;
     if (t.dataset && t.dataset.set) { const v = t.type === 'checkbox' ? t.checked : t.value; setPath(t.dataset.set, v); render(); return; }
     if (t.closest && t.closest('#ur-g,#ur-c,#ur-y')) liveUretim();
+    if (t.id === 'aktar-dosya' && t.files && t.files[0]) { const f = t.files[0]; t.value = ''; aktarAc(f); return; }
+    if (t.closest && t.closest('#aktar-form')) { aktarFormOku(); aktarOnizlemeYaz(); return; }
     if (t.id === 'dosya' && t.files && t.files[0]) { const f = t.files[0]; const rd = new FileReader(); rd.onload = () => yedekOnay(rd.result, f.name); rd.readAsText(f); t.value = ''; }
   });
   document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.closest && e.target.closest('#kilit')) { const b = $('kilit').querySelector('.pri'); if (b) b.click(); } });
@@ -1032,6 +1050,47 @@ function olaylariBagla() {
   setInterval(periyodikKontrol, 20000);
 }
 /** Başlangıçta beklenmedik hata olursa sonsuz "Yükleniyor" yerine nedeni gösterir. */
+// ---------- Excel/CSV içe aktarma arayüzü ----------
+async function aktarAc(f) {
+  try {
+    bildir('Dosya okunuyor…');
+    const rows = await aktDosyaOku(f); if (!rows.some(r => r.length)) return bildir('Dosyada veri bulunamadı.', 'er');
+    const t = sutunTani(rows);
+    ui.aktar = { ad: f.name, rows, baslik: t.baslik, esleme: t.esleme, tahmin: t.tahmin, sutunlar: t.sutunlar, gen: t.gen, varsGrup: 'TICARI', acilis: true, tarih: bugun() };
+    aktarModal();
+  } catch (e) { bildir('Dosya okunamadı: ' + (e.message || e), 'er'); }
+}
+const aktarSatirlar = () => { const a = ui.aktar; return aktSatirlariCoz(a.rows, a.baslik, a.esleme, a.varsGrup); };
+function aktarFormOku() {
+  const a = ui.aktar; if (!a || !$('aktar-form')) return;
+  for (const k of AKT_SIRA) { const e = $('ak-' + k); if (e) { const v = +e.value; if (v >= 0) a.esleme[k] = v; else delete a.esleme[k]; } }
+  if ($('ak-baslik')) { const b = +$('ak-baslik').value; if (b !== a.baslik) { a.baslik = b; a.sutunlar = Array.from({ length: a.gen }, (_, c) => b >= 0 ? String(a.rows[b][c] ?? '').trim() : ''); } }
+  if ($('ak-vg')) a.varsGrup = $('ak-vg').value;
+  if ($('ak-acilis')) a.acilis = $('ak-acilis').checked;
+  if ($('ak-tarih') && $('ak-tarih').value) a.tarih = $('ak-tarih').value;
+}
+function aktarModal() {
+  const a = ui.aktar, secenek = (sec) => `<option value="-1"${sec == null ? ' selected' : ''}>(yok)</option>` + Array.from({ length: a.gen }, (_, c) => `<option value="${c}"${sec === c ? ' selected' : ''}>${esc(aktSutunAd(c, a.sutunlar[c]))}</option>`).join('');
+  const bs = '<option value="-1">(başlık satırı yok)</option>' + a.rows.slice(0, 25).map((r, i) => `<option value="${i}"${a.baslik === i ? ' selected' : ''}>${i + 1}. satır: ${esc(r.filter(c => c !== '' && c != null).slice(0, 4).join(' · ')).slice(0, 60)}</option>`).join('');
+  const govde = `<div id="aktar-form"><p><b>${esc(a.ad)}</b> — ${a.rows.length} satır okundu.${a.tahmin ? ' <span class="mut">Başlık bulunamadı, sütunlar içeriğe göre tahmin edildi; lütfen kontrol edin.</span>' : ''}</p>
+<div class="satir"><label>Başlık satırı<select id="ak-baslik">${bs}</select></label><label>Grubu tanınmayan satırlar<select id="ak-vg"><option value="TICARI"${a.varsGrup === 'TICARI' ? ' selected' : ''}>Ticari</option><option value="HAM"${a.varsGrup === 'HAM' ? ' selected' : ''}>Ham madde</option><option value="MAMUL"${a.varsGrup === 'MAMUL' ? ' selected' : ''}>Mamül</option></select></label></div>
+<h4>Sütun eşleme <span class="mut kucuk">(otomatik tanındı, gerekirse değiştirin)</span></h4>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px 12px">${AKT_SIRA.map(k => `<label>${AKT_ALANLAR[k].ad}${AKT_ALANLAR[k].zorunlu ? ' *' : ''}<select id="ak-${k}">${secenek(a.esleme[k])}</select></label>`).join('')}</div>
+<div class="satir"><label class="gen"><input type="checkbox" id="ak-acilis"${a.acilis ? ' checked' : ''}> Miktarı olanlara açılış stoğu gir (alış hareketi olarak)</label><label>Açılış tarihi<input type="date" id="ak-tarih" value="${esc(a.tarih)}"></label></div>
+<div id="aktar-onizleme"></div></div>`;
+  modalGeri = null; modal('📥 Excel / CSV\'den içe aktar', govde, '<button class="btn" data-act="modal-kapat">Vazgeç</button><button class="btn pri" data-act="aktar-uygula">İçe aktar</button>');
+  aktarOnizlemeYaz();
+}
+function aktarOnizlemeYaz() {
+  const el = $('aktar-onizleme'); if (!el || !ui.aktar) return; const a = ui.aktar;
+  if (a.esleme.ad == null) { el.innerHTML = '<div class="ban er"><span>Ürün adı sütunu seçilmedi.</span></div>'; return; }
+  const s = aktarSatirlar(), say = d => s.filter(x => x.durum === d).length;
+  const chip_ = x => x.durum === 'yeni' ? chip('yeni', 'ok') : x.durum === 'hata' ? chip('hata', 'er') : chip(x.durum === 'var' ? 'var' : 'tekrar', 'mut');
+  el.innerHTML = `<div class="satir"><b>${say('yeni')}</b> yeni kart · ${say('var') + say('tekrar')} atlanacak · <span ${say('hata') ? 'class="mut" style="color:var(--er)"' : ''}>${say('hata')} hatalı</span>${a.acilis ? ` · ${s.filter(x => x.durum === 'yeni' && x.miktar > 0).length} kaleme açılış stoğu` : ''}</div>
+${tablo([{ b: 'Sat.', f: x => x.n }, { b: 'Durum', f: x => chip_(x) }, { b: 'Ürün', f: x => esc(x.ad) }, { b: 'Kategori', f: x => esc(x.kat || '') }, { b: 'Grup', f: x => x.grup ? GRUP_KISA[x.grup] : '' }, { b: 'Birim', f: x => esc(x.birim || '') },
+    { b: 'Asgari', c: 'sag', f: x => isFinite(x.asgari) ? mikF(x.asgari) : '' }, { b: 'Miktar', c: 'sag', f: x => isFinite(x.miktar) ? mikF(x.miktar) : '' }, { b: 'Maliyet', c: 'sag', f: x => isFinite(x.fiyat) ? tl(x.fiyat) : '' }, { b: 'Not', f: x => esc(x.msg || '') }], s.slice(0, 15))}
+${s.length > 15 ? `<p class="mut kucuk">İlk 15 satır gösteriliyor; toplam ${s.length} satır işlenecek.</p>` : ''}`;
+}
 const webAdresi = () => typeof location !== 'undefined' && /^https?:/.test(location.protocol);
 function baslatHatasi(e) {
   const el = typeof document !== 'undefined' && document.getElementById('app'); if (!el) return;

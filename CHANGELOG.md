@@ -1,5 +1,10 @@
 # Sürüm geçmişi
 
+## 3.2.0
+- **Excel (.xlsx) / CSV içe aktarma** (Kartlar → "Excel / CSV'den içe aktar"): sütunları başlıklardan ve içeriklerden kendisi tanır (Stok Adı, Ürün Grubu, Ölçü Birimi, Mevcut Stok, Alış Birim Fiyatı, Kritik Stok… İngilizce başlıklar dahil), başlık satırını bulur, TOPLAM/boş satırları atlar, Türkçe sayıları (1.250,75) okur, "Hammadde / Ticari Mal / Kilogram" gibi değerleri grup ve birime çevirir. Önizlemede eşleme değiştirilebilir; zaten var olan kartlar atlanır; miktarı olanlara isteğe bağlı açılış stoğu (alış hareketi) girilir.
+- **Panel:** son yedek yazımı ve konumu görünür. **Boş (0 kartlı) yedek** geri yüklenirken ek uyarı.
+- **Yayın kolaylığı:** `node build.js` artık `package.json` sürümünü de eşitler; `.github/workflows/test.yml` `src/` değişince `index.html` ve `version.json`'ı kendisi üretip depoya yazar.
+
 ## 3.1.6
 - **Yedek listelerinde içerik sütunu** (kart/hareket sayısı); anlık yedeğin ne olduğu açıklandı.
 - **Kapanışta anlık yedek:** sekme gizlenirken son anlıktan 10 dk geçmişse anlık dosya da yazılır (eskiden ilk değişiklikten sonra saatte bir yazılıyordu).
